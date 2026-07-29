@@ -57,19 +57,41 @@ function renderPlayer(message) {
 
 // COMMIT 5: save moves correctly into the matrix
 
-/** Registra una jugada en la matriz bidimensional. */
 function placeMove(row, col, symbol) {
   board[row][col] = symbol;
 }
 
-/** Aplica una jugada: actualiza la matriz y refleja el símbolo en la celda. */
 function playMove(row, col, symbol, cellElement) {
   placeMove(row, col, symbol);
   cellElement.textContent = symbol;
 }
 
+// COMMIT 6: prevent selecting already occupied cells
+
+/**
+ * Maneja el clic sobre una celda. Antes de jugar, verifica que la casilla
+ * (board[row][col]) esté vacía; si ya tiene "O" o "X", el clic se ignora.
+ */
+function handleCellClick(event) {
+  const cellElement = event.currentTarget;
+  const row = Number(cellElement.dataset.row);
+  const col = Number(cellElement.dataset.col);
+
+  if (board[row][col] !== "") return;
+
+  playMove(row, col, "O", cellElement);
+}
+
+/** Vincula el evento click a cada celda del tablero. */
+function bindCellEvents() {
+  document.querySelectorAll(".cell").forEach((cellElement) => {
+    cellElement.addEventListener("click", handleCellClick);
+  });
+}
+
 function initApp() {
   renderBoard();
+  bindCellEvents();
   syncBoardView();
 
   turn = Math.random() < 0.5 ? 0 : 1;
