@@ -64,25 +64,39 @@ function placeMove(row, col, symbol) {
 function playMove(row, col, symbol, cellElement) {
   placeMove(row, col, symbol);
   cellElement.textContent = symbol;
+  // COMMIT 7: se deshabilita la celda justo después de jugar, para que
+  // un segundo clic sobre el mismo botón no pueda disparar otra jugada
+  // antes de que el navegador re-renderice o el turno cambie.
+  cellElement.disabled = true;
 }
 
 // COMMIT 6: prevent selecting already occupied cells
+// COMMIT 7: prevent multiple clicks on the same cell
 
 /**
- * Maneja el clic sobre una celda. Antes de jugar, verifica que la casilla
- * (board[row][col]) esté vacía; si ya tiene "O" o "X", el clic se ignora.
+ * Maneja el clic sobre una celda.
+ * - Si el juego no está activo, se ignora (evita jugar tras el fin de partida,
+ *   aunque el bloqueo completo llega en el Commit 10).
+ * - Si no es el turno del jugador, se ignora.
+ * - Si la celda ya tiene un valor, se ignora (Commit 6).
+ * - Tras jugar, la celda queda disabled, así un doble clic físico sobre el
+ *   mismo botón no puede ejecutar handleCellClick dos veces (Commit 7).
  */
 function handleCellClick(event) {
   const cellElement = event.currentTarget;
   const row = Number(cellElement.dataset.row);
   const col = Number(cellElement.dataset.col);
 
+  if (!isGameActive) return;
+  if (turn !== 0) return;
   if (board[row][col] !== "") return;
 
   playMove(row, col, "O", cellElement);
+
+  turn = 1;
+  renderPlayer();
 }
 
-/** Vincula el evento click a cada celda del tablero. */
 function bindCellEvents() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
     cellElement.addEventListener("click", handleCellClick);
