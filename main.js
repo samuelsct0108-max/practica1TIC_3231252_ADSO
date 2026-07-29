@@ -64,24 +64,11 @@ function placeMove(row, col, symbol) {
 function playMove(row, col, symbol, cellElement) {
   placeMove(row, col, symbol);
   cellElement.textContent = symbol;
-  // COMMIT 7: se deshabilita la celda justo después de jugar, para que
-  // un segundo clic sobre el mismo botón no pueda disparar otra jugada
-  // antes de que el navegador re-renderice o el turno cambie.
   cellElement.disabled = true;
 }
 
-// COMMIT 6: prevent selecting already occupied cells
-// COMMIT 7: prevent multiple clicks on the same cell
+// COMMIT 6 & 7: prevent occupied cells and multiple clicks
 
-/**
- * Maneja el clic sobre una celda.
- * - Si el juego no está activo, se ignora (evita jugar tras el fin de partida,
- *   aunque el bloqueo completo llega en el Commit 10).
- * - Si no es el turno del jugador, se ignora.
- * - Si la celda ya tiene un valor, se ignora (Commit 6).
- * - Tras jugar, la celda queda disabled, así un doble clic físico sobre el
- *   mismo botón no puede ejecutar handleCellClick dos veces (Commit 7).
- */
 function handleCellClick(event) {
   const cellElement = event.currentTarget;
   const row = Number(cellElement.dataset.row);
@@ -101,6 +88,32 @@ function bindCellEvents() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
     cellElement.addEventListener("click", handleCellClick);
   });
+}
+
+// COMMIT 8: detect winner
+
+/**
+ * Todas las combinaciones ganadoras posibles, expresadas como coordenadas
+ * [fila, columna]. Se recorren con .some()/.every() en vez de escribir
+ * 16 comparaciones manuales por símbolo (como en el código original),
+ * evitando duplicar la misma lista de combinaciones para "O" y para "X".
+ */
+const WINNING_COMBINATIONS = [
+  [[0, 0], [0, 1], [0, 2]],
+  [[1, 0], [1, 1], [1, 2]],
+  [[2, 0], [2, 1], [2, 2]],
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 1], [1, 1], [2, 1]],
+  [[0, 2], [1, 2], [2, 2]],
+  [[0, 0], [1, 1], [2, 2]],
+  [[0, 2], [1, 1], [2, 0]],
+];
+
+/** Verifica si el símbolo dado tiene una combinación ganadora en el tablero. */
+function hasWinningCombination(symbol) {
+  return WINNING_COMBINATIONS.some((combination) =>
+    combination.every(([row, col]) => board[row][col] === symbol)
+  );
 }
 
 function initApp() {
