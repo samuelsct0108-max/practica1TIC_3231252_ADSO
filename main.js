@@ -84,10 +84,14 @@ function handleCellClick(event) {
 
   turn = 1;
   renderPlayer();
-  // COMMIT 11: se dispara la jugada de la PC tras el turno del jugador
   setTimeout(pcPlays, 400);
 }
 
+/**
+ * Vincula el evento click a cada celda. Se separa de renderBoard() para
+ * poder llamarla nuevamente en restartGame() sin duplicar la lógica de
+ * construcción del tablero.
+ */
 function bindCellEvents() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
     cellElement.addEventListener("click", handleCellClick);
@@ -121,10 +125,6 @@ function isBoardFull() {
 
 // COMMIT 10 & 11: lock the game and show the final message
 
-/**
- * Evalúa el estado del juego. Si hay ganador o empate, arma el mensaje
- * correspondiente y bloquea la partida con endGame(message).
- */
 function checkGameEnd() {
   if (hasWinningCombination("O")) {
     endGame("¡Ganaste! Jugador (O) es el ganador 🎉");
@@ -142,20 +142,16 @@ function checkGameEnd() {
 }
 
 /**
- * Finaliza la partida: bloquea el tablero y muestra el mensaje final
- * en #player en lugar del indicador de turno.
+ * Finaliza la partida: bloquea el tablero, muestra el mensaje final
+ * y revela el botón de reinicio (oculto durante el resto de la partida).
  */
 function endGame(message) {
   isGameActive = false;
   document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
   renderPlayer(message);
+  document.querySelector("#restart-btn").style.display = "inline-block";
 }
 
-/**
- * Turno de la PC: elige una casilla vacía al azar y juega automáticamente.
- * Necesario desde este commit para que la partida pueda avanzar y
- * finalmente producir un ganador o un empate.
- */
 function pcPlays() {
   if (!isGameActive) return;
 
@@ -179,6 +175,35 @@ function pcPlays() {
   renderPlayer();
 }
 
+// COMMIT 12: implement the restart button
+
+/**
+ * Reinicia todas las variables de estado (board, isGameActive, turn) y
+ * vuelve a construir el tablero desde cero, dejando el juego listo para
+ * una nueva partida. Se reutiliza renderBoard()/bindCellEvents() en vez
+ * de duplicar su lógica.
+ */
+function restartGame() {
+  board = [
+    ["", "", ""],
+    ["", "", ""],
+    ["", "", ""],
+  ];
+  isGameActive = true;
+  turn = Math.random() < 0.5 ? 0 : 1;
+
+  renderBoard();
+  bindCellEvents();
+  syncBoardView();
+  renderPlayer();
+
+  document.querySelector("#restart-btn").style.display = "none";
+
+  if (turn === 1) {
+    setTimeout(pcPlays, 400);
+  }
+}
+
 function initApp() {
   renderBoard();
   bindCellEvents();
@@ -187,6 +212,8 @@ function initApp() {
   turn = Math.random() < 0.5 ? 0 : 1;
   isGameActive = true;
   renderPlayer();
+
+  document.querySelector("#restart-btn").addEventListener("click", restartGame);
 
   if (turn === 1) {
     setTimeout(pcPlays, 400);
