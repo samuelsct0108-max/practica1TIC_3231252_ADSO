@@ -80,6 +80,9 @@ function handleCellClick(event) {
 
   playMove(row, col, "O", cellElement);
 
+  // COMMIT 10: tras cada jugada se evalúa si el juego debe bloquearse
+  if (checkGameEnd()) return;
+
   turn = 1;
   renderPlayer();
 }
@@ -111,14 +114,34 @@ function hasWinningCombination(symbol) {
 
 // COMMIT 9: detect draw
 
-/**
- * El juego es empate cuando ya no quedan casillas vacías ("") en la
- * matriz. Se usa .every() anidado en vez de un contador manual de
- * jugadas, para no depender de una variable adicional que podría
- * desincronizarse del estado real del tablero.
- */
 function isBoardFull() {
   return board.every((row) => row.every((cell) => cell !== ""));
+}
+
+// COMMIT 10: lock the game when it ends
+
+/**
+ * Evalúa el estado del juego tras cada jugada. Si hay ganador o empate,
+ * bloquea la partida llamando a endGame(). El mensaje final se define
+ * en el Commit 11; por ahora endGame() solo desactiva el tablero.
+ * @returns {boolean} true si el juego terminó (ganador o empate)
+ */
+function checkGameEnd() {
+  if (hasWinningCombination("O") || hasWinningCombination("X") || isBoardFull()) {
+    endGame();
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Finaliza la partida: marca isGameActive en false (bloqueando cualquier
+ * clic futuro vía handleCellClick) y deshabilita todas las celdas restantes,
+ * incluidas las que seguían vacías.
+ */
+function endGame() {
+  isGameActive = false;
+  document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
 }
 
 function initApp() {
