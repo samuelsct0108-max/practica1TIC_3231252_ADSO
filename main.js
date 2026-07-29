@@ -80,11 +80,12 @@ function handleCellClick(event) {
 
   playMove(row, col, "O", cellElement);
 
-  // COMMIT 10: tras cada jugada se evalúa si el juego debe bloquearse
   if (checkGameEnd()) return;
 
   turn = 1;
   renderPlayer();
+  // COMMIT 11: se dispara la jugada de la PC tras el turno del jugador
+  setTimeout(pcPlays, 400);
 }
 
 function bindCellEvents() {
@@ -118,30 +119,64 @@ function isBoardFull() {
   return board.every((row) => row.every((cell) => cell !== ""));
 }
 
-// COMMIT 10: lock the game when it ends
+// COMMIT 10 & 11: lock the game and show the final message
 
 /**
- * Evalúa el estado del juego tras cada jugada. Si hay ganador o empate,
- * bloquea la partida llamando a endGame(). El mensaje final se define
- * en el Commit 11; por ahora endGame() solo desactiva el tablero.
- * @returns {boolean} true si el juego terminó (ganador o empate)
+ * Evalúa el estado del juego. Si hay ganador o empate, arma el mensaje
+ * correspondiente y bloquea la partida con endGame(message).
  */
 function checkGameEnd() {
-  if (hasWinningCombination("O") || hasWinningCombination("X") || isBoardFull()) {
-    endGame();
+  if (hasWinningCombination("O")) {
+    endGame("¡Ganaste! Jugador (O) es el ganador 🎉");
+    return true;
+  }
+  if (hasWinningCombination("X")) {
+    endGame("La PC (X) ha ganado 🤖");
+    return true;
+  }
+  if (isBoardFull()) {
+    endGame("Empate 🤝");
     return true;
   }
   return false;
 }
 
 /**
- * Finaliza la partida: marca isGameActive en false (bloqueando cualquier
- * clic futuro vía handleCellClick) y deshabilita todas las celdas restantes,
- * incluidas las que seguían vacías.
+ * Finaliza la partida: bloquea el tablero y muestra el mensaje final
+ * en #player en lugar del indicador de turno.
  */
-function endGame() {
+function endGame(message) {
   isGameActive = false;
   document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
+  renderPlayer(message);
+}
+
+/**
+ * Turno de la PC: elige una casilla vacía al azar y juega automáticamente.
+ * Necesario desde este commit para que la partida pueda avanzar y
+ * finalmente producir un ganador o un empate.
+ */
+function pcPlays() {
+  if (!isGameActive) return;
+
+  const emptyCells = [];
+  board.forEach((rowArr, row) => {
+    rowArr.forEach((value, col) => {
+      if (value === "") emptyCells.push({ row, col });
+    });
+  });
+
+  const { row, col } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+  const cellElement = document.querySelector(
+    `.cell[data-row="${row}"][data-col="${col}"]`
+  );
+
+  playMove(row, col, "X", cellElement);
+
+  if (checkGameEnd()) return;
+
+  turn = 0;
+  renderPlayer();
 }
 
 function initApp() {
@@ -152,6 +187,10 @@ function initApp() {
   turn = Math.random() < 0.5 ? 0 : 1;
   isGameActive = true;
   renderPlayer();
+
+  if (turn === 1) {
+    setTimeout(pcPlays, 400);
+  }
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
