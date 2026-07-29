@@ -26,14 +26,12 @@ function renderBoard() {
 
 // COMMIT 3: create and implement the 2D board array
 
-/** Matriz 3x3 que representa el estado real del juego. "" = casilla vacía. */
 let board = [
   ["", "", ""],
   ["", "", ""],
   ["", "", ""],
 ];
 
-/** Sincroniza visualmente el tablero HTML con el estado de `board`. */
 function syncBoardView() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
     const row = Number(cellElement.dataset.row);
@@ -42,10 +40,30 @@ function syncBoardView() {
   });
 }
 
+// COMMIT 4: implement the turn system
+
+/** 0 = Jugador (O) | 1 = PC (X) */
+let turn = 0;
+let isGameActive = true;
+
+/** Muestra en pantalla de quién es el turno, o un mensaje final si se indica. */
+function renderPlayer(message) {
+  const playerElement = document.querySelector("#player");
+  if (message) {
+    playerElement.textContent = message;
+    return;
+  }
+  playerElement.textContent =
+    turn === 0 ? "Turno de: Jugador (O)" : "Turno de: PC (X)";
+}
+
 function initApp() {
   renderBoard();
   syncBoardView();
-  console.log("Tres en Raya: tablero y matriz listos.");
+
+  turn = Math.random() < 0.5 ? 0 : 1;
+  isGameActive = true;
+  renderPlayer();
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
