@@ -61,10 +61,17 @@ function placeMove(row, col, symbol) {
   board[row][col] = symbol;
 }
 
+/**
+ * Aplica una jugada: actualiza la matriz, refleja el símbolo en pantalla,
+ * deshabilita la celda y agrega la clase "placed" para disparar la
+ * animación CSS de aparición (Commit 13).
+ */
 function playMove(row, col, symbol, cellElement) {
   placeMove(row, col, symbol);
   cellElement.textContent = symbol;
   cellElement.disabled = true;
+  // COMMIT 13: dispara la animación @keyframes pop definida en style.css
+  cellElement.classList.add("placed");
 }
 
 // COMMIT 6 & 7: prevent occupied cells and multiple clicks
@@ -87,11 +94,6 @@ function handleCellClick(event) {
   setTimeout(pcPlays, 400);
 }
 
-/**
- * Vincula el evento click a cada celda. Se separa de renderBoard() para
- * poder llamarla nuevamente en restartGame() sin duplicar la lógica de
- * construcción del tablero.
- */
 function bindCellEvents() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
     cellElement.addEventListener("click", handleCellClick);
@@ -141,10 +143,6 @@ function checkGameEnd() {
   return false;
 }
 
-/**
- * Finaliza la partida: bloquea el tablero, muestra el mensaje final
- * y revela el botón de reinicio (oculto durante el resto de la partida).
- */
 function endGame(message) {
   isGameActive = false;
   document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
@@ -177,12 +175,6 @@ function pcPlays() {
 
 // COMMIT 12: implement the restart button
 
-/**
- * Reinicia todas las variables de estado (board, isGameActive, turn) y
- * vuelve a construir el tablero desde cero, dejando el juego listo para
- * una nueva partida. Se reutiliza renderBoard()/bindCellEvents() en vez
- * de duplicar su lógica.
- */
 function restartGame() {
   board = [
     ["", "", ""],
