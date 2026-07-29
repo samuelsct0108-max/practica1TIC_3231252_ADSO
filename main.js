@@ -42,11 +42,9 @@ function syncBoardView() {
 
 // COMMIT 4: implement the turn system
 
-/** 0 = Jugador (O) | 1 = PC (X) */
 let turn = 0;
 let isGameActive = true;
 
-/** Muestra en pantalla de quién es el turno, o un mensaje final si se indica. */
 function renderPlayer(message) {
   const playerElement = document.querySelector("#player");
   if (message) {
@@ -55,6 +53,19 @@ function renderPlayer(message) {
   }
   playerElement.textContent =
     turn === 0 ? "Turno de: Jugador (O)" : "Turno de: PC (X)";
+}
+
+// COMMIT 5: save moves correctly into the matrix
+
+/** Registra una jugada en la matriz bidimensional. */
+function placeMove(row, col, symbol) {
+  board[row][col] = symbol;
+}
+
+/** Aplica una jugada: actualiza la matriz y refleja el símbolo en la celda. */
+function playMove(row, col, symbol, cellElement) {
+  placeMove(row, col, symbol);
+  cellElement.textContent = symbol;
 }
 
 function initApp() {
