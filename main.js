@@ -1,8 +1,46 @@
-// COMMIT 1: initial project structure
-// COMMIT 2: build the board dynamically
+/**
+ * ============================================================================
+ * TRES EN RAYA - Jugador (O) vs PC (X)
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// Configuración y estado del juego
+// ----------------------------------------------------------------------------
 
 const BOARD_SIZE = 3;
 
+const WINNING_COMBINATIONS = [
+  [[0, 0], [0, 1], [0, 2]],
+  [[1, 0], [1, 1], [1, 2]],
+  [[2, 0], [2, 1], [2, 2]],
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 1], [1, 1], [2, 1]],
+  [[0, 2], [1, 2], [2, 2]],
+  [[0, 0], [1, 1], [2, 2]],
+  [[0, 2], [1, 1], [2, 0]],
+];
+
+/** Matriz 3x3 que representa el estado real del juego. "" = casilla vacía. */
+let board = createEmptyBoard();
+
+/** 0 = Jugador (O) | 1 = PC (X) */
+let turn = 0;
+let isGameActive = true;
+
+function createEmptyBoard() {
+  return [
+    ["", "", ""],
+    ["", "", ""],
+    ["", "", ""],
+  ];
+}
+
+// ----------------------------------------------------------------------------
+// Renderizado
+// ----------------------------------------------------------------------------
+
+/** Construye dinámicamente el tablero (filas y celdas) dentro de #board. */
 function renderBoard() {
   const boardContainer = document.querySelector("#board");
   boardContainer.classList.add("board");
@@ -13,73 +51,137 @@ function renderBoard() {
     rowElement.classList.add("row");
 
     for (let col = 0; col < BOARD_SIZE; col++) {
-      const cellElement = document.createElement("button");
-      cellElement.classList.add("cell");
-      cellElement.dataset.row = row;
-      cellElement.dataset.col = col;
-      rowElement.appendChild(cellElement);
+      rowElement.appendChild(createCellElement(row, col));
     }
 
     boardContainer.appendChild(rowElement);
   }
 }
 
-// COMMIT 3: create and implement the 2D board array
+function createCellElement(row, col) {
+  const cellElement = document.createElement("button");
+  cellElement.classList.add("cell");
+  cellElement.dataset.row = row;
+  cellElement.dataset.col = col;
+  return cellElement;
+}
 
-let board = [
-  ["", "", ""],
-  ["", "", ""],
-  ["", "", ""],
-];
-
+/** Sincroniza el contenido visual de cada celda con el estado de `board`. */
 function syncBoardView() {
   document.querySelectorAll(".cell").forEach((cellElement) => {
-    const row = Number(cellElement.dataset.row);
-    const col = Number(cellElement.dataset.col);
+    const { row, col } = getCellPosition(cellElement);
     cellElement.textContent = board[row][col];
   });
 }
 
-// COMMIT 4: implement the turn system
-
-let turn = 0;
-let isGameActive = true;
-
+/** Muestra en pantalla de quién es el turno, o un mensaje final si se indica. */
 function renderPlayer(message) {
   const playerElement = document.querySelector("#player");
-  if (message) {
-    playerElement.textContent = message;
-    return;
-  }
   playerElement.textContent =
-    turn === 0 ? "Turno de: Jugador (O)" : "Turno de: PC (X)";
+    message ?? (turn === 0 ? "Turno de: Jugador (O)" : "Turno de: PC (X)");
 }
 
-// COMMIT 5: save moves correctly into the matrix
+function getCellPosition(cellElement) {
+  return {
+    row: Number(cellElement.dataset.row),
+    col: Number(cellElement.dataset.col),
+  };
+}
+
+// ----------------------------------------------------------------------------
+// Lógica de jugadas
+// ----------------------------------------------------------------------------
 
 function placeMove(row, col, symbol) {
   board[row][col] = symbol;
 }
 
-/**
- * Aplica una jugada: actualiza la matriz, refleja el símbolo en pantalla,
- * deshabilita la celda y agrega la clase "placed" para disparar la
- * animación CSS de aparición (Commit 13).
- */
+/** Aplica una jugada: actualiza matriz, vista, bloquea la celda y la anima. */
 function playMove(row, col, symbol, cellElement) {
   placeMove(row, col, symbol);
   cellElement.textContent = symbol;
   cellElement.disabled = true;
-  // COMMIT 13: dispara la animación @keyframes pop definida en style.css
   cellElement.classList.add("placed");
 }
 
-// COMMIT 6 & 7: prevent occupied cells and multiple clicks
+/** Turno de la PC: elige una casilla vacía al azar y juega automáticamente. */
+function pcPlays() {
+  if (!isGameActive) return;
+
+  const emptyCells = getEmptyCells();
+  const { row, col } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+  const cellElement = document.querySelector(
+    `.cell[data-row="${row}"][data-col="${col}"]`
+  );
+
+  playMove(row, col, "X", cellElement);
+
+  if (checkGameEnd()) return;
+
+  turn = 0;
+  renderPlayer();
+}
+
+function getEmptyCells() {
+  const emptyCells = [];
+  board.forEach((rowArr, row) => {
+    rowArr.forEach((value, col) => {
+      if (value === "") emptyCells.push({ row, col });
+    });
+  });
+  return emptyCells;
+}
+
+// ----------------------------------------------------------------------------
+// Reglas del juego (ganador / empate / fin de partida)
+// ----------------------------------------------------------------------------
+
+function hasWinningCombination(symbol) {
+  return WINNING_COMBINATIONS.some((combination) =>
+    combination.every(([row, col]) => board[row][col] === symbol)
+  );
+}
+
+function isBoardFull() {
+  return board.every((row) => row.every((cell) => cell !== ""));
+}
+
+/**
+ * Evalúa el estado del juego tras cada jugada. Si hay ganador o empate,
+ * finaliza la partida con el mensaje correspondiente.
+ * @returns {boolean} true si el juego terminó
+ */
+function checkGameEnd() {
+  if (hasWinningCombination("O")) {
+    endGame("¡Ganaste! Jugador (O) es el ganador 🎉");
+    return true;
+  }
+  if (hasWinningCombination("X")) {
+    endGame("La PC (X) ha ganado 🤖");
+    return true;
+  }
+  if (isBoardFull()) {
+    endGame("Empate 🤝");
+    return true;
+  }
+  return false;
+}
+
+/** Bloquea el tablero, muestra el mensaje final y revela el botón de reinicio. */
+function endGame(message) {
+  isGameActive = false;
+  document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
+  renderPlayer(message);
+  document.querySelector("#restart-btn").style.display = "inline-block";
+}
+
+// ----------------------------------------------------------------------------
+// Eventos
+// ----------------------------------------------------------------------------
 
 function handleCellClick(event) {
   const cellElement = event.currentTarget;
-  const row = Number(cellElement.dataset.row);
-  const col = Number(cellElement.dataset.col);
+  const { row, col } = getCellPosition(cellElement);
 
   if (!isGameActive) return;
   if (turn !== 0) return;
@@ -100,116 +202,38 @@ function bindCellEvents() {
   });
 }
 
-// COMMIT 8: detect winner
+// ----------------------------------------------------------------------------
+// Ciclo de vida del juego (inicio / reinicio)
+// ----------------------------------------------------------------------------
 
-const WINNING_COMBINATIONS = [
-  [[0, 0], [0, 1], [0, 2]],
-  [[1, 0], [1, 1], [1, 2]],
-  [[2, 0], [2, 1], [2, 2]],
-  [[0, 0], [1, 0], [2, 0]],
-  [[0, 1], [1, 1], [2, 1]],
-  [[0, 2], [1, 2], [2, 2]],
-  [[0, 0], [1, 1], [2, 2]],
-  [[0, 2], [1, 1], [2, 0]],
-];
-
-function hasWinningCombination(symbol) {
-  return WINNING_COMBINATIONS.some((combination) =>
-    combination.every(([row, col]) => board[row][col] === symbol)
-  );
-}
-
-// COMMIT 9: detect draw
-
-function isBoardFull() {
-  return board.every((row) => row.every((cell) => cell !== ""));
-}
-
-// COMMIT 10 & 11: lock the game and show the final message
-
-function checkGameEnd() {
-  if (hasWinningCombination("O")) {
-    endGame("¡Ganaste! Jugador (O) es el ganador 🎉");
-    return true;
-  }
-  if (hasWinningCombination("X")) {
-    endGame("La PC (X) ha ganado 🤖");
-    return true;
-  }
-  if (isBoardFull()) {
-    endGame("Empate 🤝");
-    return true;
-  }
-  return false;
-}
-
-function endGame(message) {
-  isGameActive = false;
-  document.querySelectorAll(".cell").forEach((cell) => (cell.disabled = true));
-  renderPlayer(message);
-  document.querySelector("#restart-btn").style.display = "inline-block";
-}
-
-function pcPlays() {
-  if (!isGameActive) return;
-
-  const emptyCells = [];
-  board.forEach((rowArr, row) => {
-    rowArr.forEach((value, col) => {
-      if (value === "") emptyCells.push({ row, col });
-    });
-  });
-
-  const { row, col } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-  const cellElement = document.querySelector(
-    `.cell[data-row="${row}"][data-col="${col}"]`
-  );
-
-  playMove(row, col, "X", cellElement);
-
-  if (checkGameEnd()) return;
-
-  turn = 0;
-  renderPlayer();
-}
-
-// COMMIT 12: implement the restart button
-
-function restartGame() {
-  board = [
-    ["", "", ""],
-    ["", "", ""],
-    ["", "", ""],
-  ];
-  isGameActive = true;
-  turn = Math.random() < 0.5 ? 0 : 1;
-
+/** Deja el tablero listo para jugar: construye la vista y decide quién empieza. */
+function setupRound() {
   renderBoard();
   bindCellEvents();
   syncBoardView();
   renderPlayer();
 
-  document.querySelector("#restart-btn").style.display = "none";
-
   if (turn === 1) {
     setTimeout(pcPlays, 400);
   }
+}
+
+/** Reinicia todas las variables de estado y arranca una nueva ronda. */
+function restartGame() {
+  board = createEmptyBoard();
+  isGameActive = true;
+  turn = Math.random() < 0.5 ? 0 : 1;
+
+  document.querySelector("#restart-btn").style.display = "none";
+  setupRound();
 }
 
 function initApp() {
-  renderBoard();
-  bindCellEvents();
-  syncBoardView();
-
   turn = Math.random() < 0.5 ? 0 : 1;
   isGameActive = true;
-  renderPlayer();
 
   document.querySelector("#restart-btn").addEventListener("click", restartGame);
-
-  if (turn === 1) {
-    setTimeout(pcPlays, 400);
-  }
+  setupRound();
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
