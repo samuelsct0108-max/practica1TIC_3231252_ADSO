@@ -92,12 +92,6 @@ function bindCellEvents() {
 
 // COMMIT 8: detect winner
 
-/**
- * Todas las combinaciones ganadoras posibles, expresadas como coordenadas
- * [fila, columna]. Se recorren con .some()/.every() en vez de escribir
- * 16 comparaciones manuales por símbolo (como en el código original),
- * evitando duplicar la misma lista de combinaciones para "O" y para "X".
- */
 const WINNING_COMBINATIONS = [
   [[0, 0], [0, 1], [0, 2]],
   [[1, 0], [1, 1], [1, 2]],
@@ -109,11 +103,22 @@ const WINNING_COMBINATIONS = [
   [[0, 2], [1, 1], [2, 0]],
 ];
 
-/** Verifica si el símbolo dado tiene una combinación ganadora en el tablero. */
 function hasWinningCombination(symbol) {
   return WINNING_COMBINATIONS.some((combination) =>
     combination.every(([row, col]) => board[row][col] === symbol)
   );
+}
+
+// COMMIT 9: detect draw
+
+/**
+ * El juego es empate cuando ya no quedan casillas vacías ("") en la
+ * matriz. Se usa .every() anidado en vez de un contador manual de
+ * jugadas, para no depender de una variable adicional que podría
+ * desincronizarse del estado real del tablero.
+ */
+function isBoardFull() {
+  return board.every((row) => row.every((cell) => cell !== ""));
 }
 
 function initApp() {
