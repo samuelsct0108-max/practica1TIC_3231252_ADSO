@@ -1,11 +1,8 @@
 // COMMIT 1: initial project structure
-
 // COMMIT 2: build the board dynamically
 
-/** Tamaño del tablero (3x3), evita números mágicos repetidos. */
 const BOARD_SIZE = 3;
 
-/** Genera dinámicamente filas y celdas dentro de #board. */
 function renderBoard() {
   const boardContainer = document.querySelector("#board");
   boardContainer.classList.add("board");
@@ -27,9 +24,28 @@ function renderBoard() {
   }
 }
 
+// COMMIT 3: create and implement the 2D board array
+
+/** Matriz 3x3 que representa el estado real del juego. "" = casilla vacía. */
+let board = [
+  ["", "", ""],
+  ["", "", ""],
+  ["", "", ""],
+];
+
+/** Sincroniza visualmente el tablero HTML con el estado de `board`. */
+function syncBoardView() {
+  document.querySelectorAll(".cell").forEach((cellElement) => {
+    const row = Number(cellElement.dataset.row);
+    const col = Number(cellElement.dataset.col);
+    cellElement.textContent = board[row][col];
+  });
+}
+
 function initApp() {
   renderBoard();
-  console.log("Tres en Raya: tablero construido dinámicamente.");
+  syncBoardView();
+  console.log("Tres en Raya: tablero y matriz listos.");
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
